@@ -1,20 +1,25 @@
 class Protagonista {
 
+
     constructor() {
         this.x = 100;
-        this.largura = 180;
-        this.altura = 220;
+        this.largura = 140;
+        this.altura = 300;
+
 
         this.velocidade = 4;
         this.velocidadeCorrida = 8;
+
 
         this.quadro = 0;
         this.totalQuadros = 8;
         this.ultimoTempo = 0;
         this.intervaloAnimacao = 120;
 
+
         this.direcao = "direita";
         this.andando = false;
+
 
         this.arremessando = false;
         this.quadroArremesso = 0;
@@ -22,7 +27,9 @@ class Protagonista {
         this.intervaloArremesso = 100;
         this.bolaLancada = false;
 
+
         this.arremesso = new Arremesso();
+
 
         this.hitbox = {
             largura: 90,
@@ -31,11 +38,14 @@ class Protagonista {
             offsetY: 35
         };
 
+
         this.pulo = new Pular();
     }
 
+
     iniciarArremesso() {
         if (this.arremessando || this.pulo.pulando) return;
+
 
         this.arremessando = true;
         this.quadroArremesso = 0;
@@ -43,22 +53,28 @@ class Protagonista {
         this.bolaLancada = false;
     }
 
+
     movimentar() {
         if (this.arremessando) {
             this.andando = false;
             return;
         }
 
+
         let direita = keyIsDown(68) || keyIsDown(RIGHT_ARROW);
         let esquerda = keyIsDown(65) || keyIsDown(LEFT_ARROW);
 
+
         let correndo = keyIsDown(SHIFT);
+
 
         let velocidadeAtual = correndo
             ? this.velocidadeCorrida
             : this.velocidade;
 
+
         this.andando = false;
+
 
         if (direita && !esquerda) {
             this.x += velocidadeAtual;
@@ -71,6 +87,7 @@ class Protagonista {
             this.andando = true;
         }
 
+
         if (larguraMapa > 0) {
             this.x = constrain(
                 this.x,
@@ -80,23 +97,31 @@ class Protagonista {
         }
     }
 
+
     atualizarArremesso() {
         if (!this.arremessando) return;
 
+
         if (millis() - this.ultimoTempoArremesso >= this.intervaloArremesso) {
 
-            if (this.quadroArremesso < 7) {
+
+            if (this.quadroArremesso < 6) {
                 this.quadroArremesso++;
 
-                if (this.quadroArremesso === 7 && !this.bolaLancada) {
+
+                if (this.quadroArremesso === 6 && !this.bolaLancada) {
+
 
                     let direcao = this.direcao === "direita" ? 1 : -1;
+
 
                     let posicaoX = direcao === 1
                         ? this.x + this.largura - 20
                         : this.x + 20;
 
+
                     let posicaoY = height * 0.87 - this.altura + 110;
+
 
                     this.arremesso.lancar(
                         posicaoX,
@@ -104,8 +129,10 @@ class Protagonista {
                         direcao
                     );
 
+
                     this.bolaLancada = true;
                 }
+
 
             } else {
                 this.arremessando = false;
@@ -113,9 +140,11 @@ class Protagonista {
                 this.bolaLancada = false;
             }
 
+
             this.ultimoTempoArremesso = millis();
         }
     }
+
 
     animar() {
         if (!this.andando || this.pulo.pulando || this.arremessando) {
@@ -123,31 +152,40 @@ class Protagonista {
             return;
         }
 
+
         if (millis() - this.ultimoTempo >= this.intervaloAnimacao) {
             this.quadro++;
+
 
             if (this.quadro >= this.totalQuadros) {
                 this.quadro = 0;
             }
 
+
             this.ultimoTempo = millis();
         }
     }
 
+
     desenhar() {
         let posicaoChao = height * 0.87;
+
 
         if (this.arremessando) {
             if (arremessandoSprite && arremessandoSprite.width > 0) {
 
+
                 let larguraQuadro = arremessandoSprite.width / 8;
                 let origemX = this.quadroArremesso * larguraQuadro;
 
+
                 push();
+
 
                 if (this.direcao === "esquerda") {
                     translate(this.x + this.largura, 0);
                     scale(-1, 1);
+
 
                     image(
                         arremessandoSprite,
@@ -160,6 +198,7 @@ class Protagonista {
                         larguraQuadro,
                         arremessandoSprite.height
                     );
+
 
                 } else {
                     image(
@@ -175,22 +214,28 @@ class Protagonista {
                     );
                 }
 
+
                 pop();
                 return;
             }
         }
 
+
         if (this.pulo.pulando) {
             if (!puloSprite || puloSprite.width === 0) return;
+
 
             let larguraQuadro = puloSprite.width / 8;
             let origemX = this.pulo.quadro * larguraQuadro;
 
+
             push();
+
 
             if (this.direcao === "esquerda") {
                 translate(this.x + this.largura, 0);
                 scale(-1, 1);
+
 
                 image(
                     puloSprite,
@@ -203,6 +248,7 @@ class Protagonista {
                     larguraQuadro,
                     650
                 );
+
 
             } else {
                 image(
@@ -218,18 +264,23 @@ class Protagonista {
                 );
             }
 
+
             pop();
             return;
         }
+
 
         let sprite = this.direcao === "direita"
             ? andandoDireita
             : andandoEsquerda;
 
+
         if (!sprite || sprite.width === 0) return;
+
 
         let larguraQuadro = sprite.width / 8;
         let origemX = this.quadro * larguraQuadro;
+
 
         image(
             sprite,
@@ -244,10 +295,13 @@ class Protagonista {
         );
     }
 
+
     desenharHitbox() {
         let posicaoChao = height * 0.87;
 
+
         let x = this.x + this.hitbox.offsetX;
+
 
         let y =
             posicaoChao -
@@ -255,9 +309,11 @@ class Protagonista {
             this.pulo.deslocamentoY +
             this.hitbox.offsetY;
 
+
         noFill();
         stroke(0, 255, 0);
         strokeWeight(2);
+
 
         rect(
             x,
@@ -266,8 +322,10 @@ class Protagonista {
             this.hitbox.altura
         );
 
+
         noStroke();
     }
+
 
     atualizar() {
         this.movimentar();
@@ -277,3 +335,7 @@ class Protagonista {
         this.desenhar();
     }
 }
+
+
+
+
