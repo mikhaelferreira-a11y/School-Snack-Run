@@ -25,6 +25,8 @@ let hud;
 let inimigoSprite;
 let inimigo;
 let inimigoCriado = false;
+let inimigoAndandoDireita;
+let inimigoAndandoEsquerda;
 
 function setup() {
     createCanvas(windowWidth, windowHeight);
@@ -40,6 +42,8 @@ function setup() {
     imagemMoeda = loadImage("assets/moeda.png");
     arremessandoSprite = loadImage("assets/arremessando.png");
     inimigoSprite = loadImage("assets/inimigo.png");
+    inimigoAndandoDireita = loadImage("assets/inimigoDireita.png");
+    inimigoAndandoEsquerda = loadImage("assets/inimigoEsquerda.png");
 
     carregarMapa1();
 
@@ -59,7 +63,7 @@ function criarColetaveis() {
 
         coletaveis.push(
             new Coletavel(
-                inicio + larguraCenario1 * 0.80,
+                inicio + larguraCenario1 * 0.90,
                 height * 0.5 - 95
             )
         );
@@ -67,7 +71,7 @@ function criarColetaveis() {
 
         coletaveis.push(
             new Coletavel(
-                inicio + larguraCenario1 * 0.50,
+                inicio + larguraCenario1 * 0.30,
                 height * 0.87 - 210
             )
         );
@@ -85,10 +89,12 @@ function draw() {
     prepararMapa1();
     
 
-    if (!inimigoCriado && larguraCenario1 > 0) {
+  if (!inimigoCriado && larguraCenario1 > 0) {
+  let posicaoX = larguraCenario1 * 3;
+
     inimigo = new Inimigo(
-        larguraCenario1 * 2 + 500,
-        height * 0.87 - 220
+        posicaoX,
+        height * 0.87 - 300
     );
 
     inimigoCriado = true;
@@ -118,11 +124,16 @@ function draw() {
     translate(-cameraX, 0);
 
 
-    jogador.atualizar();
+   jogador.atualizar();
 
 
-    jogador.arremesso.atualizar();
-    jogador.arremesso.desenhar();
+if (inimigo) {
+    inimigo.mover();
+    inimigo.desenhar();
+}
+
+jogador.arremesso.atualizar();
+jogador.arremesso.desenhar();
 
 
     for (let i = coletaveis.length - 1; i >= 0; i--) {
@@ -153,7 +164,7 @@ function windowResized() {
 
 
 function keyPressed() {
-    if ((key === "x" || key === "X") && jogador) {
+    if ((key === "q" || key === "Q") && jogador) {
         jogador.iniciarArremesso();
     }
 }
