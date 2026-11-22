@@ -55,6 +55,9 @@ class Protagonista {
 
 
     movimentar() {
+        let xAnterior = this.x; 
+        
+        
         if (this.arremessando) {
             this.andando = false;
             return;
@@ -97,6 +100,17 @@ class Protagonista {
         }
     }
 
+    if (inimigo) {
+    let colidiu =
+        this.x + this.hitbox.offsetX + this.hitbox.largura > inimigo.x &&
+        this.x + this.hitbox.offsetX < inimigo.x + inimigo.largura &&
+        this.y + this.hitbox.offsetY + this.hitbox.altura > inimigo.y &&
+        this.y + this.hitbox.offsetY < inimigo.y + inimigo.altura;
+
+    if (colidiu) {
+        this.x = xAnterior;
+    }
+}
 
     atualizarArremesso() {
         if (!this.arremessando) return;

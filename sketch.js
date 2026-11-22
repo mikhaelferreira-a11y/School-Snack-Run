@@ -22,6 +22,9 @@ let vidaMaxima = 100;
 
 let hud;
 
+let inimigoSprite;
+let inimigo;
+let inimigoCriado = false;
 
 function setup() {
     createCanvas(windowWidth, windowHeight);
@@ -36,7 +39,7 @@ function setup() {
     puloSprite = loadImage("assets/pulo.png");
     imagemMoeda = loadImage("assets/moeda.png");
     arremessandoSprite = loadImage("assets/arremessando.png");
-
+    inimigoSprite = loadImage("assets/inimigo.png");
 
     carregarMapa1();
 
@@ -80,7 +83,16 @@ function draw() {
 
 
     prepararMapa1();
+    
 
+    if (!inimigoCriado && larguraCenario1 > 0) {
+    inimigo = new Inimigo(
+        larguraCenario1 * 2 + 500,
+        height * 0.87 - 220
+    );
+
+    inimigoCriado = true;
+}
 
     if (imagemMoeda && imagemMoeda.width > 0) {
         criarColetaveis();
