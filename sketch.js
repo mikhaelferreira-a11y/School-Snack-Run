@@ -22,11 +22,22 @@ let vidaMaxima = 100;
 
 let hud;
 
+
 let inimigoSprite;
-let inimigo;
+let inimigo = null;
 let inimigoCriado = false;
 let inimigoAndandoDireita;
 let inimigoAndandoEsquerda;
+
+
+let morto = false;
+let ultimoDano = -10000;
+
+
+const danoContato = 10;
+const tempoInvencibilidade = 1200;
+const danoProjetil = 25;
+
 
 function setup() {
     createCanvas(windowWidth, windowHeight);
@@ -44,6 +55,7 @@ function setup() {
     inimigoSprite = loadImage("assets/inimigo.png");
     inimigoAndandoDireita = loadImage("assets/inimigoDireita.png");
     inimigoAndandoEsquerda = loadImage("assets/inimigoEsquerda.png");
+
 
     carregarMapa1();
 
@@ -82,23 +94,156 @@ function criarColetaveis() {
 }
 
 
+function criarInimigo() {
+    if (inimigoCriado || larguraCenario1 <= 0) return;
+
+
+    inimigo = new Inimigo(
+        larguraCenario1 * 3,
+        height * 0.87 - 300
+    );
+
+
+    inimigoCriado = true;
+}
+
+
+function hitboxJogador() {
+    let chao = height * 0.87;
+
+
+    return {
+        x: jogador.x + jogador.hitbox.offsetX,
+        y: chao - jogador.altura + jogador.pulo.deslocamentoY + jogador.hitbox.offsetY,
+        w: jogador.hitbox.largura,
+        h: jogador.hitbox.altura
+    };
+}
+
+
+function colide(a, b) {
+    return (
+        a.x < b.x + b.w &&
+        a.x + a.w > b.x &&
+        a.y < b.y + b.h &&
+        a.y + a.h > b.y
+    );
+}
+
+
+function verificarProjeteis() {
+    if (!inimigo) return;
+
+
+    let caixa = inimigo.obterHitbox();
+    let bolas = jogador.arremesso.bolinhas;
+
+
+    for (let i = bolas.length - 1; i >= 0; i--) {
+        let bola = bolas[i];
+        let raio = bola.tamanho / 2;
+
+
+        let areaBola = {
+            x: bola.x - raio,
+            y: bola.y - raio,
+            w: bola.tamanho,
+            h: bola.tamanho
+        };
+
+
+        if (colide(areaBola, caixa)) {
+            bolas.splice(i, 1);
+            inimigo.receberDano(danoProjetil);
+
+
+            if (inimigo.morreu()) {
+                inimigo = null;
+                return;
+            }
+        }
+    }
+}
+
+
+function verificarContato() {
+    if (!inimigo || morto) return;
+    if (millis() - ultimoDano < tempoInvencibilidade) return;
+
+
+    if (colide(hitboxJogador(), inimigo.obterHitbox())) {
+        vida = max(0, vida - danoContato);
+        ultimoDano = millis();
+
+
+        if (vida <= 0) {
+            morto = true;
+        }
+    }
+}
+
+
+function reiniciar() {
+    vida = vidaMaxima;
+    morto = false;
+    ultimoDano = millis();
+
+
+    jogador.x = 100;
+    jogador.direcao = "direita";
+    jogador.andando = false;
+    jogador.quadro = 0;
+    jogador.arremessando = false;
+    jogador.bolaLancada = false;
+    jogador.quadroArremesso = 0;
+    jogador.arremesso.bolinhas = [];
+
+
+    jogador.pulo.deslocamentoY = 0;
+    jogador.pulo.velocidadeY = 0;
+    jogador.pulo.pulando = false;
+    jogador.pulo.quadro = 0;
+
+
+    inimigo = null;
+    inimigoCriado = false;
+}
+
+
+function desenharTelaMorte() {
+    push();
+
+
+    noStroke();
+    fill(0, 0, 0, 190);
+    rect(0, 0, width, height);
+
+
+    textAlign(CENTER, CENTER);
+    textStyle(BOLD);
+
+
+    fill(220, 30, 30);
+    textSize(72);
+    text("VOCÊ MORREU", width / 2, height / 2 - 30);
+
+
+    fill(255);
+    textSize(28);
+    text("Pressione R para reviver", width / 2, height / 2 + 40);
+
+
+    pop();
+}
+
+
 function draw() {
     background(0);
 
 
     prepararMapa1();
-    
+    criarInimigo();
 
-  if (!inimigoCriado && larguraCenario1 > 0) {
-  let posicaoX = larguraCenario1 * 3;
-
-    inimigo = new Inimigo(
-        posicaoX,
-        height * 0.87 - 300
-    );
-
-    inimigoCriado = true;
-}
 
     if (imagemMoeda && imagemMoeda.width > 0) {
         criarColetaveis();
@@ -124,23 +269,52 @@ function draw() {
     translate(-cameraX, 0);
 
 
-   jogador.atualizar();
+    let invencivel = !morto && millis() - ultimoDano < tempoInvencibilidade;
 
 
-if (inimigo) {
-    inimigo.mover();
-    inimigo.desenhar();
-}
+    if (invencivel && floor(millis() / 100) % 2 === 0) {
+        tint(255, 255, 255, 110);
+    }
 
-jogador.arremesso.atualizar();
-jogador.arremesso.desenhar();
+
+    if (morto) {
+        jogador.desenhar();
+    } else {
+        jogador.atualizar();
+    }
+
+
+    noTint();
+
+
+    if (!morto) {
+        if (inimigo) {
+            inimigo.atualizar(jogador);
+        }
+
+
+        jogador.arremesso.atualizar();
+
+
+        verificarProjeteis();
+        verificarContato();
+    }
+
+
+    if (inimigo) {
+        inimigo.desenhar();
+        inimigo.desenharVida();
+    }
+
+
+    jogador.arremesso.desenhar();
 
 
     for (let i = coletaveis.length - 1; i >= 0; i--) {
         let moeda = coletaveis[i];
 
 
-        if (moeda.verificarColeta(jogador)) {
+        if (!morto && moeda.verificarColeta(jogador)) {
             dinheiro += 1;
         }
 
@@ -154,6 +328,11 @@ jogador.arremesso.desenhar();
 
     hud.desenhar(dinheiro);
     hud.desenharVida(vida, vidaMaxima);
+
+
+    if (morto) {
+        desenharTelaMorte();
+    }
 }
 
 
@@ -164,6 +343,15 @@ function windowResized() {
 
 
 function keyPressed() {
+    if ((key === "r" || key === "R") && morto) {
+        reiniciar();
+        return;
+    }
+
+
+    if (morto) return;
+
+
     if ((key === "q" || key === "Q") && jogador) {
         jogador.iniciarArremesso();
     }
