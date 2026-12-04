@@ -30,6 +30,10 @@ let inimigoAndandoDireita;
 let inimigoAndandoEsquerda;
 
 
+let mapaAtual = 1;
+let transicao = { ativa: false, alpha: 0, destino: 1, fase: "escurecendo" };
+
+
 let morto = false;
 let ultimoDano = -10000;
 
@@ -58,10 +62,84 @@ function setup() {
 
 
     carregarMapa1();
+    carregarMapa2();
 
 
     jogador = new Protagonista();
     hud = new HUD();
+}
+
+
+function obterChao() {
+    if (mapaAtual === 2) return height * CHAO_MAPA2;
+    return height * 0.87;
+}
+
+
+function resolverColisoesMapa(j, xAnterior) {
+    if (mapaAtual === 2) return resolverColisoesMapa2(j, xAnterior);
+    return j.x;
+}
+
+
+function trocarMapa(destino) {
+    if (transicao.ativa) return;
+
+    transicao = { ativa: true, alpha: 0, destino: destino, fase: "escurecendo" };
+}
+
+
+function carregarEstadoMapa(destino) {
+    jogador.arremesso.bolinhas = [];
+    jogador.arremessando = false;
+    jogador.bolaLancada = false;
+    jogador.quadroArremesso = 0;
+    jogador.pulo.deslocamentoY = 0;
+    jogador.pulo.velocidadeY = 0;
+    jogador.pulo.pulando = false;
+
+    coletaveis = [];
+    inimigo = null;
+    cameraX = 0;
+
+    mapaAtual = destino;
+
+    if (destino === 2) {
+        iniciarMapa2();
+    }
+}
+
+
+function atualizarTransicao() {
+    if (!transicao.ativa) return;
+
+    if (transicao.fase === "escurecendo") {
+        transicao.alpha += 12;
+
+        if (transicao.alpha >= 255) {
+            transicao.alpha = 255;
+            carregarEstadoMapa(transicao.destino);
+            transicao.fase = "clareando";
+        }
+    } else {
+        transicao.alpha -= 12;
+
+        if (transicao.alpha <= 0) {
+            transicao.alpha = 0;
+            transicao.ativa = false;
+        }
+    }
+}
+
+
+function desenharTransicao() {
+    if (!transicao.ativa) return;
+
+    push();
+    noStroke();
+    fill(0, transicao.alpha);
+    rect(0, 0, width, height);
+    pop();
 }
 
 
@@ -109,7 +187,7 @@ function criarInimigo() {
 
 
 function hitboxJogador() {
-    let chao = height * 0.87;
+    let chao = obterChao();
 
 
     return {
@@ -206,7 +284,7 @@ function reiniciar() {
 
 
     inimigo = null;
-    inimigoCriado = false;
+    if (mapaAtual === 1) inimigoCriado = false;
 }
 
 
@@ -241,12 +319,19 @@ function draw() {
     background(0);
 
 
-    prepararMapa1();
-    criarInimigo();
+    atualizarTransicao();
 
 
-    if (imagemMoeda && imagemMoeda.width > 0) {
-        criarColetaveis();
+    if (mapaAtual === 1) {
+        prepararMapa1();
+        criarInimigo();
+
+
+        if (imagemMoeda && imagemMoeda.width > 0) {
+            criarColetaveis();
+        }
+    } else {
+        prepararMapa2();
     }
 
 
@@ -262,7 +347,11 @@ function draw() {
     }
 
 
-    desenharMapa1(cameraX);
+    if (mapaAtual === 1) {
+        desenharMapa1(cameraX);
+    } else {
+        desenharMapa2(cameraX);
+    }
 
 
     push();
@@ -277,7 +366,10 @@ function draw() {
     }
 
 
-    if (morto) {
+    let congelado = morto || transicao.ativa;
+
+
+    if (congelado) {
         jogador.desenhar();
     } else {
         jogador.atualizar();
@@ -287,7 +379,7 @@ function draw() {
     noTint();
 
 
-    if (!morto) {
+    if (!congelado) {
         if (inimigo) {
             inimigo.atualizar(jogador);
         }
@@ -310,6 +402,16 @@ function draw() {
     jogador.arremesso.desenhar();
 
 
+    if (
+        mapaAtual === 1 &&
+        !congelado &&
+        larguraMapa > 0 &&
+        jogador.x >= larguraMapa - jogador.largura - 2
+    ) {
+        trocarMapa(2);
+    }
+
+
     for (let i = coletaveis.length - 1; i >= 0; i--) {
         let moeda = coletaveis[i];
 
@@ -330,6 +432,9 @@ function draw() {
     hud.desenharVida(vida, vidaMaxima);
 
 
+    desenharTransicao();
+
+
     if (morto) {
         desenharTelaMorte();
     }
@@ -338,7 +443,12 @@ function draw() {
 
 function windowResized() {
     resizeCanvas(windowWidth, windowHeight);
-    prepararMapa1();
+
+    if (mapaAtual === 1) {
+        prepararMapa1();
+    } else {
+        prepararMapa2();
+    }
 }
 
 
@@ -349,11 +459,10 @@ function keyPressed() {
     }
 
 
-    if (morto) return;
+    if (morto || transicao.ativa) return;
 
 
     if ((key === "q" || key === "Q") && jogador) {
         jogador.iniciarArremesso();
     }
 }
-

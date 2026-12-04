@@ -1,4 +1,3 @@
-
 class Protagonista {
 
     constructor() {
@@ -85,6 +84,8 @@ class Protagonista {
                 max(0, larguraMapa - this.largura)
             );
         }
+
+        this.x = resolverColisoesMapa(this, xAnterior);
     }
 
     atualizarArremesso() {
@@ -113,7 +114,7 @@ class Protagonista {
                         posicaoX = this.x + 20;
                     }
 
-                    let posicaoY = height * 0.87 - this.altura + 110;
+                    let posicaoY = obterChao() - this.altura + 110;
 
                     this.arremesso.lancar(
                         posicaoX,
@@ -152,7 +153,7 @@ class Protagonista {
     }
 
     desenhar() {
-        let posicaoChao = height * 0.87;
+        let posicaoChao = obterChao();
 
         if (this.arremessando) {
             if (arremessandoSprite && arremessandoSprite.width > 0) {
@@ -266,7 +267,7 @@ class Protagonista {
     }
 
     desenharHitbox() {
-        let posicaoChao = height * 0.87;
+        let posicaoChao = obterChao();
 
         let x = this.x + this.hitbox.offsetX;
 

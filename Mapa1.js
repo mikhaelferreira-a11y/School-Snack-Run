@@ -66,4 +66,3 @@ function desenharMapa1(cameraX) {
         );
     }
 }
-

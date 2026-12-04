@@ -1,4 +1,3 @@
-
 class Coletavel {
 
     constructor(x, y) {
@@ -32,7 +31,7 @@ class Coletavel {
     verificarColeta(jogador) {
         if (this.coletado) return false;
 
-        let posicaoChao = height * 0.87;
+        let posicaoChao = obterChao();
 
         let jogadorX = jogador.x + jogador.hitbox.offsetX;
 
