@@ -1,66 +1,33 @@
 class Coletavel {
 
-    constructor(x, y) {
-        this.x = x;
-        this.y = y;
-        this.largura = 85;
-        this.altura = 85;
+    constructor(xRel, yRel) {
+        this.xRel = xRel;
+        this.yRel = yRel;
         this.coletado = false;
+    }
 
-        this.hitbox = {
-            largura: 65,
-            altura: 65,
-            offsetX: 10,
-            offsetY: 10
-        };
+    get tamanho() { return height * 0.14; }
+    get x() { return this.xRel * larguraCenario1; }
+    get y() { return this.yRel * height; }
+
+    obterHitbox() {
+        let t = this.tamanho;
+        return { x: this.x + t * 0.12, y: this.y + t * 0.12, w: t * 0.76, h: t * 0.76 };
     }
 
     desenhar() {
         if (this.coletado) return;
         if (!imagemMoeda || imagemMoeda.width === 0) return;
-
-        image(
-            imagemMoeda,
-            this.x,
-            this.y,
-            this.largura,
-            this.altura
-        );
+        image(imagemMoeda, this.x, this.y, this.tamanho, this.tamanho);
     }
 
-    verificarColeta(jogador) {
+    verificarColeta() {
         if (this.coletado) return false;
 
-        let posicaoChao = obterChao();
-
-        let jogadorX = jogador.x + jogador.hitbox.offsetX;
-
-        let jogadorY =
-            posicaoChao -
-            jogador.altura +
-            jogador.pulo.deslocamentoY +
-            jogador.hitbox.offsetY;
-
-        let jogadorDireita = jogadorX + jogador.hitbox.largura;
-        let jogadorBase = jogadorY + jogador.hitbox.altura;
-
-        let moedaX = this.x + this.hitbox.offsetX;
-        let moedaY = this.y + this.hitbox.offsetY;
-
-        let moedaDireita = moedaX + this.hitbox.largura;
-        let moedaBase = moedaY + this.hitbox.altura;
-
-        let colidiu =
-            jogadorX < moedaDireita &&
-            jogadorDireita > moedaX &&
-            jogadorY < moedaBase &&
-            jogadorBase > moedaY;
-
-        if (colidiu) {
+        if (colide(hitboxJogador(), this.obterHitbox())) {
             this.coletado = true;
             return true;
         }
-
         return false;
     }
 }

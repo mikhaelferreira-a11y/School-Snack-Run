@@ -37,7 +37,7 @@ class HUD {
 
         fill(255);
         textSize(25);
-        text("R$ " + dinheiro + ",00", x + 105, y + 58);
+        text("R$ " + dinheiro  + ",00", x + 105, y + 58);
 
         textStyle(NORMAL);
     }

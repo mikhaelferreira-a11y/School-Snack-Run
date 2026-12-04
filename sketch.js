@@ -32,6 +32,12 @@ let inimigoAndandoEsquerda;
 
 let mapaAtual = 1;
 let transicao = { ativa: false, alpha: 0, destino: 1, fase: "escurecendo" };
+let eSegurado = false;
+
+const ZONA_PORTAO = { inicio: 0.706, fim: 0.933 };
+
+const LIXEIRA = { paineis: [0], x1: 0.157, x2: 0.197, y1: 0.743, y2: 0.908 };
+let debugLixeira = false;
 
 
 let morto = false;
@@ -103,6 +109,7 @@ function carregarEstadoMapa(destino) {
     cameraX = 0;
 
     mapaAtual = destino;
+    larguraMapa = 0;
 
     if (destino === 2) {
         iniciarMapa2();
@@ -143,32 +150,128 @@ function desenharTransicao() {
 }
 
 
+function jogadorNoPortao() {
+    if (mapaAtual !== 1 || larguraCenario1 <= 0) return false;
+    if (jogador.pulo.pulando || jogador.arremessando) return false;
+
+    let base = larguraCenario1 * quantidadeCenarios1;
+    let centro = jogador.x + jogador.hitbox.offsetX + jogador.hitbox.largura / 2;
+
+    return (
+        centro >= base + larguraCenario1 * ZONA_PORTAO.inicio &&
+        centro <= base + larguraCenario1 * ZONA_PORTAO.fim
+    );
+}
+
+
+function desenharAvisoPortao() {
+    let texto = "[E] Sair da Escola";
+    let cx = jogador.x + jogador.largura / 2;
+    let cy = obterChao() - jogador.altura - 14 + sin(millis() / 250) * 3;
+
+    push();
+    textSize(20);
+    textStyle(BOLD);
+    textAlign(CENTER, CENTER);
+
+    let w = textWidth(texto) + 28;
+    let h = 38;
+
+    noStroke();
+    fill(0, 0, 0, 120);
+    rect(cx - w / 2 + 3, cy - h / 2 + 3, w, h, 10);
+
+    fill(24, 59, 99, 235);
+    stroke(244, 197, 66);
+    strokeWeight(2);
+    rect(cx - w / 2, cy - h / 2, w, h, 10);
+
+    noStroke();
+    fill(255);
+    text(texto, cx, cy);
+    pop();
+}
+
+
 function criarColetaveis() {
     if (coletaveisCriados || larguraMapa === 0) return;
 
-
     for (let i = 0; i < quantidadeCenarios1; i++) {
-        let inicio = larguraCenario1 * i;
 
+        let xPrimeira = i + 0.90;
+        let xSegunda = i + 0.30;
 
-        coletaveis.push(
-            new Coletavel(
-                inicio + larguraCenario1 * 0.90,
-                height * 0.5 - 95
-            )
-        );
+        if (i === 0) {
+            xSegunda = max(
+                xSegunda,
+                (jogador.x + jogador.hitbox.offsetX +
+                jogador.hitbox.largura + height * 0.14) / larguraCenario1
+            );
+        }
 
-
-        coletaveis.push(
-            new Coletavel(
-                inicio + larguraCenario1 * 0.30,
-                height * 0.87 - 210
-            )
-        );
+        coletaveis.push(new Coletavel(xPrimeira, 0.5 - 0.156));
+        coletaveis.push(new Coletavel(xSegunda, 0.87 - 0.344));
     }
 
-
     coletaveisCriados = true;
+}
+
+
+function areaLixeira(painel) {
+    return {
+        x: larguraCenario1 * (painel + LIXEIRA.x1),
+        y: height * LIXEIRA.y1,
+        w: larguraCenario1 * (LIXEIRA.x2 - LIXEIRA.x1),
+        h: height * (LIXEIRA.y2 - LIXEIRA.y1)
+    };
+}
+
+
+function verificarLixeira() {
+    if (mapaAtual !== 1 || larguraCenario1 <= 0) return;
+
+    let bolas = jogador.arremesso.bolinhas;
+
+    for (let i = bolas.length - 1; i >= 0; i--) {
+        let bola = bolas[i];
+        if (bola.vy <= 0) continue;
+
+        for (let painel of LIXEIRA.paineis) {
+            let a = areaLixeira(painel);
+
+            let dentro = bola.x > a.x && bola.x < a.x + a.w &&
+                         bola.y > a.y && bola.y < a.y + a.h;
+
+            if (dentro) {
+                bolas.splice(i, 1);
+                droparMoeda(painel);
+                break;
+            }
+        }
+    }
+}
+
+
+function droparMoeda(painel) {
+    let tamanhoRel = (height * 0.14) / larguraCenario1;
+    let xCentro = painel + (LIXEIRA.x1 + LIXEIRA.x2) / 2;
+
+    coletaveis.push(new Coletavel(xCentro - tamanhoRel / 2, LIXEIRA.y1 - 0.16));
+}
+
+
+function desenharDebugLixeira() {
+    if (!debugLixeira || larguraCenario1 <= 0) return;
+
+    push();
+    noFill();
+    stroke(0, 255, 0);
+    strokeWeight(2);
+    for (let painel of LIXEIRA.paineis) {
+        let a = areaLixeira(painel);
+        rect(a.x, a.y, a.w, a.h);
+    }
+    pop();
 }
 
 
@@ -386,6 +489,7 @@ function draw() {
 
 
         jogador.arremesso.atualizar();
+        verificarLixeira();
 
 
         verificarProjeteis();
@@ -400,15 +504,11 @@ function draw() {
 
 
     jogador.arremesso.desenhar();
+    desenharDebugLixeira();
 
 
-    if (
-        mapaAtual === 1 &&
-        !congelado &&
-        larguraMapa > 0 &&
-        jogador.x >= larguraMapa - jogador.largura - 2
-    ) {
-        trocarMapa(2);
+    if (mapaAtual === 1 && !congelado && jogadorNoPortao()) {
+        desenharAvisoPortao();
     }
 
 
@@ -416,7 +516,7 @@ function draw() {
         let moeda = coletaveis[i];
 
 
-        if (!morto && moeda.verificarColeta(jogador)) {
+        if (!morto && moeda.verificarColeta()) {
             dinheiro += 1;
         }
 
@@ -459,10 +559,33 @@ function keyPressed() {
     }
 
 
+    if (key === "l" || key === "L") {
+        debugLixeira = !debugLixeira;
+        return;
+    }
+
+
     if (morto || transicao.ativa) return;
+
+
+    if (key === "e" || key === "E") {
+        if (!eSegurado && jogadorNoPortao()) {
+            trocarMapa(2);
+        }
+
+        eSegurado = true;
+        return;
+    }
 
 
     if ((key === "q" || key === "Q") && jogador) {
         jogador.iniciarArremesso();
+    }
+}
+
+
+function keyReleased() {
+    if (key === "e" || key === "E") {
+        eSegurado = false;
     }
 }

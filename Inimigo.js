@@ -22,6 +22,8 @@ class Inimigo {
         this.xInicial = x;
         this.amplitude = 200;
 
+        this.escalaRef = larguraCenario1;
+
 
         this.olhandoDireita = true;
 
@@ -100,6 +102,20 @@ class Inimigo {
 
 
     atualizar(alvo) {
+        if (larguraCenario1 > 0 && this.escalaRef !== larguraCenario1) {
+            if (this.escalaRef > 0) {
+                let razao = larguraCenario1 / this.escalaRef;
+                this.x *= razao;
+                this.xInicial *= razao;
+                this.amplitude *= razao;
+            }
+
+            this.escalaRef = larguraCenario1;
+        }
+
+        this.y = obterChao() - this.altura;
+
+
         let centroAlvo = alvo.x + alvo.largura / 2;
         let centroInimigo = this.x + this.largura / 2;
         let distancia = centroAlvo - centroInimigo;
@@ -196,4 +212,3 @@ class Inimigo {
         );
     }
 }
-

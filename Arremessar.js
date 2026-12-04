@@ -1,4 +1,3 @@
-
 class Arremesso {
 
     constructor() {
@@ -10,6 +9,8 @@ class Arremesso {
             x: x,
             y: y,
             velocidade: 10,
+            vy: -4,
+            gravidade: 0.3,
             direcao: direcao,
             tamanho: 18
         });
@@ -20,8 +21,10 @@ class Arremesso {
             let bola = this.bolinhas[i];
 
             bola.x += bola.velocidade * bola.direcao;
+            bola.vy += bola.gravidade;
+            bola.y += bola.vy;
 
-            if (bola.x < 0 || bola.x > larguraMapa) {
+            if (bola.x < 0 || bola.x > larguraMapa || bola.y > height) {
                 this.bolinhas.splice(i, 1);
             }
         }
@@ -32,12 +35,7 @@ class Arremesso {
         fill(255);
 
         for (let bola of this.bolinhas) {
-            ellipse(
-                bola.x,
-                bola.y,
-                bola.tamanho,
-                bola.tamanho
-            );
+            ellipse(bola.x, bola.y, bola.tamanho, bola.tamanho);
         }
     }
 }
