@@ -114,7 +114,7 @@ class Protagonista {
                         posicaoX = this.x + 20;
                     }
 
-                    let posicaoY = obterChao() - this.altura + 110;
+                    let posicaoY = obterChao() - this.altura + 70;
 
                     this.arremesso.lancar(
                         posicaoX,

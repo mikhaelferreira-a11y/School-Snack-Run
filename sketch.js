@@ -37,7 +37,7 @@ let eSegurado = false;
 const ZONA_PORTAO = { inicio: 0.706, fim: 0.933 };
 
 const LIXEIRA = { paineis: [0], x1: 0.157, x2: 0.197, y1: 0.743, y2: 0.908 };
-let debugLixeira = false;
+
 
 
 let morto = false;
@@ -260,19 +260,7 @@ function droparMoeda(painel) {
 }
 
 
-function desenharDebugLixeira() {
-    if (!debugLixeira || larguraCenario1 <= 0) return;
 
-    push();
-    noFill();
-    stroke(0, 255, 0);
-    strokeWeight(2);
-    for (let painel of LIXEIRA.paineis) {
-        let a = areaLixeira(painel);
-        rect(a.x, a.y, a.w, a.h);
-    }
-    pop();
-}
 
 
 function criarInimigo() {
@@ -504,7 +492,7 @@ function draw() {
 
 
     jogador.arremesso.desenhar();
-    desenharDebugLixeira();
+    
 
 
     if (mapaAtual === 1 && !congelado && jogadorNoPortao()) {
@@ -557,13 +545,6 @@ function keyPressed() {
         reiniciar();
         return;
     }
-
-
-    if (key === "l" || key === "L") {
-        debugLixeira = !debugLixeira;
-        return;
-    }
-
 
     if (morto || transicao.ativa) return;
 

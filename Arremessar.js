@@ -9,7 +9,7 @@ class Arremesso {
             x: x,
             y: y,
             velocidade: 10,
-            vy: -4,
+            vy: -2,
             gravidade: 0.3,
             direcao: direcao,
             tamanho: 18
