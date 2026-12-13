@@ -80,3 +80,139 @@ class HUD {
         );
     }
 }
+
+
+class TelaInicial {
+
+    constructor() {
+        this.opcoes = ["INICIAR", "SAIR"];
+        this.selecionado = 0;
+        this.larguraBotao = 320;
+        this.alturaBotao = 70;
+        this.espaco = 24;
+    }
+
+    areaBotao(i) {
+        return {
+            x: width / 2 - this.larguraBotao / 2,
+            y: height * 0.52 + i * (this.alturaBotao + this.espaco),
+            w: this.larguraBotao,
+            h: this.alturaBotao
+        };
+    }
+
+    botaoSob(px, py) {
+        for (let i = 0; i < this.opcoes.length; i++) {
+            let a = this.areaBotao(i);
+
+            if (px >= a.x && px <= a.x + a.w && py >= a.y && py <= a.y + a.h) {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    mover() {
+        let i = this.botaoSob(mouseX, mouseY);
+
+        if (i >= 0) this.selecionado = i;
+    }
+
+    clicar() {
+        let i = this.botaoSob(mouseX, mouseY);
+
+        if (i >= 0) {
+            this.selecionado = i;
+            this.executar(i);
+        }
+    }
+
+    tecla(codigo) {
+        if (codigo === UP_ARROW || codigo === 87) {
+            this.selecionado = (this.selecionado + this.opcoes.length - 1) % this.opcoes.length;
+        } else if (codigo === DOWN_ARROW || codigo === 83) {
+            this.selecionado = (this.selecionado + 1) % this.opcoes.length;
+        } else if (codigo === ENTER || codigo === RETURN) {
+            this.executar(this.selecionado);
+        }
+    }
+
+    executar(i) {
+        if (i === 0) {
+            iniciarJogo();
+        } else {
+            sairJogo();
+        }
+    }
+
+    desenharFundo() {
+        background(24, 59, 99);
+
+        if (imagemTelaInicial && imagemTelaInicial.width > 0) {
+            let escala = max(width / imagemTelaInicial.width, height / imagemTelaInicial.height);
+            let w = imagemTelaInicial.width * escala;
+            let h = imagemTelaInicial.height * escala;
+
+            image(imagemTelaInicial, (width - w) / 2, (height - h) / 2, w, h);
+        }
+    }
+
+    desenhar() {
+        this.desenharFundo();
+
+        push();
+
+        noStroke();
+        fill(0, 0, 0, 90);
+        rect(0, 0, width, height);
+
+        textAlign(CENTER, CENTER);
+        textStyle(BOLD);
+
+        textSize(min(84, width * 0.08));
+        fill(0, 0, 0, 160);
+        text("SCHOOL SNACK RUN", width / 2 + 5, height * 0.27 + 5);
+        fill(244, 197, 66);
+        text("SCHOOL SNACK RUN", width / 2, height * 0.27);
+
+        let sobBotao = this.botaoSob(mouseX, mouseY) >= 0;
+        cursor(sobBotao ? HAND : ARROW);
+
+        textSize(30);
+
+        for (let i = 0; i < this.opcoes.length; i++) {
+            let a = this.areaBotao(i);
+            let ativo = i === this.selecionado;
+
+            noStroke();
+            fill(0, 0, 0, 110);
+            rect(a.x + 5, a.y + 5, a.w, a.h, 18);
+
+            fill(ativo ? color(244, 197, 66) : color(24, 59, 99));
+            stroke(244, 197, 66);
+            strokeWeight(4);
+            rect(a.x, a.y, a.w, a.h, 18);
+
+            noStroke();
+            fill(ativo ? color(24, 59, 99) : color(255));
+            text(this.opcoes[i], a.x + a.w / 2, a.y + a.h / 2);
+        }
+
+        pop();
+    }
+
+    desenharSaida() {
+        cursor(ARROW);
+        background(0);
+
+        push();
+        fill(255);
+        noStroke();
+        textAlign(CENTER, CENTER);
+        textStyle(BOLD);
+        textSize(40);
+        text("Obrigado por jogar!", width / 2, height / 2);
+        pop();
+    }
+}

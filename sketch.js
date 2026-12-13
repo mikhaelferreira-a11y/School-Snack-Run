@@ -18,6 +18,15 @@ let vidaMaxima = 100;
 
 let hud;
 
+let estadoJogo = "menu";
+let tela;
+let imagemTelaInicial;
+
+let bossSprite;
+let bossAndandoDireita;
+let bossAndandoEsquerda;
+let bossCriado = false;
+
 let inimigoSprite;
 let inimigos = [];
 let inimigosDoMapa = 0;
@@ -55,6 +64,10 @@ function setup() {
     inimigoSprite = loadImage("assets/inimigo.png");
     inimigoAndandoDireita = loadImage("assets/inimigoDireita.png");
     inimigoAndandoEsquerda = loadImage("assets/inimigoEsquerda.png");
+    bossSprite = loadImage("assets/boss.png");
+    bossAndandoDireita = loadImage("assets/bossDireita.png");
+    bossAndandoEsquerda = loadImage("assets/bossEsquerda.png");
+    imagemTelaInicial = loadImage("assets/telaInicial.png");
 
     carregarMapa1();
     carregarMapa2();
@@ -62,6 +75,7 @@ function setup() {
 
     jogador = new Protagonista();
     hud = new HUD();
+    tela = new TelaInicial();
 }
 
 
@@ -118,6 +132,7 @@ function carregarEstadoMapa(destino) {
     mapaAtual = destino;
     larguraMapa = 0;
     coletaveisCriados = false;
+    bossCriado = false;
 
     if (destino === 1) {
         lixeiraDropou = false;
@@ -356,6 +371,31 @@ function criarInimigos() {
 }
 
 
+function criarBoss() {
+    if (mapaAtual !== 3 || bossCriado || larguraMapa <= 0) return;
+
+    let x = larguraMapa - larguraCenario5 * BOSS_CONFIG.posicaoRel - BOSS_CONFIG.largura / 2;
+
+    inimigos = [];
+    inimigos.push(new BossFinal(x, 0, BOSS_CONFIG.amplitude));
+
+    bossCriado = true;
+}
+
+
+function iniciarJogo() {
+    estadoJogo = "jogando";
+    ultimoDano = -10000;
+    cursor(ARROW);
+}
+
+
+function sairJogo() {
+    estadoJogo = "saiu";
+    window.close();
+}
+
+
 function separarInimigos() {
     let minimo = HITBOX_INIMIGO.largura;
     let limiteX = max(0, larguraMapa - LARGURA_INIMIGO);
@@ -441,7 +481,7 @@ function verificarContato() {
 
     for (let inimigo of inimigos) {
         if (colide(caixaJogador, inimigo.obterHitbox())) {
-            vida = max(0, vida - danoContato);
+            vida = max(0, vida - inimigo.danoContato);
             ultimoDano = millis();
 
             if (vida <= 0) {
@@ -504,6 +544,16 @@ function desenharTelaMorte() {
 
 
 function draw() {
+    if (estadoJogo === "menu") {
+        tela.desenhar();
+        return;
+    }
+
+    if (estadoJogo === "saiu") {
+        tela.desenharSaida();
+        return;
+    }
+
     background(0);
 
     atualizarTransicao();
@@ -525,6 +575,7 @@ function draw() {
     }
 
     criarInimigos();
+    criarBoss();
 
     if (larguraMapa > 0) {
         cameraX = jogador.x - width / 2 + jogador.largura / 2;
@@ -624,7 +675,24 @@ function windowResized() {
 }
 
 
+function mousePressed() {
+    if (estadoJogo === "menu") tela.clicar();
+}
+
+
+function mouseMoved() {
+    if (estadoJogo === "menu") tela.mover();
+}
+
+
 function keyPressed() {
+    if (estadoJogo === "menu") {
+        tela.tecla(keyCode);
+        return;
+    }
+
+    if (estadoJogo !== "jogando") return;
+
     if ((key === "r" || key === "R") && morto) {
         reiniciar();
         return;

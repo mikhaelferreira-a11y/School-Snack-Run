@@ -19,6 +19,7 @@ class Inimigo {
 
         this.vida = 100;
         this.vidaMaxima = 100;
+        this.danoContato = 10;
 
 
         this.vx = 2;
@@ -47,6 +48,12 @@ class Inimigo {
 
 
         this.hitbox = HITBOX_INIMIGO;
+    }
+
+
+    obterSprite() {
+        if (this.olhandoDireita) return inimigoAndandoDireita;
+        return inimigoAndandoEsquerda;
     }
 
 
@@ -108,6 +115,8 @@ class Inimigo {
     atualizar(alvo) {
         let painel = larguraPainelAtual();
         let xAnterior = this.x;
+        
+
 
         if (painel > 0 && this.escalaRef !== painel) {
             if (this.escalaRef > 0) {
@@ -161,14 +170,7 @@ class Inimigo {
 
 
     desenhar() {
-        let sprite;
-
-
-        if (this.olhandoDireita) {
-            sprite = inimigoAndandoDireita;
-        } else {
-            sprite = inimigoAndandoEsquerda;
-        }
+        let sprite = this.obterSprite();
 
 
         if (!sprite || sprite.width === 0) return;
