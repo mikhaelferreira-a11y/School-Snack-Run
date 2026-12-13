@@ -7,7 +7,7 @@ let larguraMapa = 0;
 let quantidadeCenarios1 = 10;
 let quantidadeCenarios2 = 1;
 
-const QUANTIDADE_INIMIGOS_MAPA1 = 5;
+const QUANTIDADE_INIMIGOS_MAPA1 = 6;
 
 function carregarMapa1() {
     cenario1 = loadImage("assets/cenario1.png");
@@ -23,6 +23,15 @@ function prepararMapa1() {
     larguraCenario1 = cenario1.width * escala;
 
     larguraMapa = larguraCenario1 * (quantidadeCenarios1 + quantidadeCenarios2);
+}
+
+function iniciarMapa1() {
+    prepararMapa1();
+
+    jogador.x = 100;
+    jogador.direcao = "direita";
+    jogador.andando = false;
+    jogador.quadro = 0;
 }
 
 function limitesInimigosMapa1() {

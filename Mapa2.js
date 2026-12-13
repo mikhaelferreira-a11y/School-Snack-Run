@@ -1,27 +1,31 @@
 let cenario3;
+let cenario4;
 
 let larguraCenario3 = 0;
 
 let quantidadeCenarios3 = 10;
+let quantidadeCenarios4 = 1;
 
 const CHAO_MAPA2 = 0.90;
 
 const OBSTACULOS_MAPA2 = [];
 
-const QUANTIDADE_INIMIGOS_MAPA2 = 5;
+const QUANTIDADE_INIMIGOS_MAPA2 = 6;
 
 function carregarMapa2() {
     cenario3 = loadImage("assets/cenario3.png");
+    cenario4 = loadImage("assets/cenario4.png");
 }
 
 function prepararMapa2() {
     if (!cenario3 || cenario3.width === 0) return;
+    if (!cenario4 || cenario4.width === 0) return;
 
     let escala = height / cenario3.height;
 
     larguraCenario3 = cenario3.width * escala;
 
-    larguraMapa = larguraCenario3 * quantidadeCenarios3;
+    larguraMapa = larguraCenario3 * (quantidadeCenarios3 + quantidadeCenarios4);
 }
 
 function iniciarMapa2() {
@@ -40,7 +44,7 @@ function xMapa2(px) {
 function limitesInimigosMapa2() {
     return {
         inicio: 900,
-        fim: larguraMapa
+        fim: larguraCenario3 * quantidadeCenarios3
     };
 }
 
@@ -64,6 +68,16 @@ function desenharMapa2(cameraX) {
         image(
             cenario3,
             (larguraCenario3 * i) - cameraX,
+            0,
+            larguraCenario3,
+            height
+        );
+    }
+
+    for (let i = 0; i < quantidadeCenarios4; i++) {
+        image(
+            cenario4,
+            (larguraCenario3 * (quantidadeCenarios3 + i)) - cameraX,
             0,
             larguraCenario3,
             height

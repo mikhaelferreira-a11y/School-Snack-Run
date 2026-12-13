@@ -1,27 +1,22 @@
 let jogador;
 
-
 let andandoDireita;
 let andandoEsquerda;
 let puloSprite;
 let imagemMoeda;
 let arremessandoSprite;
 
-
 let cameraX = 0;
-
 
 let coletaveis = [];
 let dinheiro = 0;
 let coletaveisCriados = false;
-
+let lixeiraDropou = false;
 
 let vida = 100;
 let vidaMaxima = 100;
 
-
 let hud;
-
 
 let inimigoSprite;
 let inimigos = [];
@@ -29,20 +24,17 @@ let inimigosDoMapa = 0;
 let inimigoAndandoDireita;
 let inimigoAndandoEsquerda;
 
-
 let mapaAtual = 1;
 let transicao = { ativa: false, alpha: 0, destino: 1, fase: "escurecendo" };
 let eSegurado = false;
 
 const ZONA_PORTAO = { inicio: 0.706, fim: 0.933 };
+const ZONA_PORTAO_MAPA2 = { inicio: 0.706, fim: 0.933 };
 
 const LIXEIRA = { paineis: [0], x1: 0.157, x2: 0.197, y1: 0.743, y2: 0.908 };
 
-
-
 let morto = false;
 let ultimoDano = -10000;
-
 
 const danoContato = 10;
 const tempoInvencibilidade = 1200;
@@ -52,10 +44,8 @@ const danoProjetil = 25;
 function setup() {
     createCanvas(windowWidth, windowHeight);
 
-
     dinheiro = 0;
     vida = 100;
-
 
     andandoDireita = loadImage("assets/andandoDireita.png");
     andandoEsquerda = loadImage("assets/andandoEsquerda.png");
@@ -66,10 +56,9 @@ function setup() {
     inimigoAndandoDireita = loadImage("assets/inimigoDireita.png");
     inimigoAndandoEsquerda = loadImage("assets/inimigoEsquerda.png");
 
-
     carregarMapa1();
     carregarMapa2();
-
+    carregarMapa3();
 
     jogador = new Protagonista();
     hud = new HUD();
@@ -78,6 +67,7 @@ function setup() {
 
 function obterChao() {
     if (mapaAtual === 2) return height * CHAO_MAPA2;
+    if (mapaAtual === 3) return height * CHAO_MAPA3;
     return height * 0.87;
 }
 
@@ -96,6 +86,7 @@ function resolverColisoesInimigo(e, xAnterior) {
 
 function larguraPainelAtual() {
     if (mapaAtual === 2) return larguraCenario3;
+    if (mapaAtual === 3) return larguraCenario5;
     return larguraCenario1;
 }
 
@@ -123,11 +114,18 @@ function carregarEstadoMapa(destino) {
     inimigos = [];
     cameraX = 0;
 
+    inimigosDoMapa = 0;
     mapaAtual = destino;
     larguraMapa = 0;
+    coletaveisCriados = false;
 
-    if (destino === 2) {
+    if (destino === 1) {
+        lixeiraDropou = false;
+        iniciarMapa1();
+    } else if (destino === 2) {
         iniciarMapa2();
+    } else if (destino === 3) {
+        iniciarMapa3();
     }
 }
 
@@ -166,21 +164,37 @@ function desenharTransicao() {
 
 
 function jogadorNoPortao() {
-    if (mapaAtual !== 1 || larguraCenario1 <= 0) return false;
+    if (mapaAtual !== 1 && mapaAtual !== 2) return false;
     if (jogador.pulo.pulando || jogador.arremessando) return false;
 
-    let base = larguraCenario1 * quantidadeCenarios1;
+    let largura;
+    let quantidade;
+    let zona;
+
+    if (mapaAtual === 1) {
+        largura = larguraCenario1;
+        quantidade = quantidadeCenarios1;
+        zona = ZONA_PORTAO;
+    } else {
+        largura = larguraCenario3;
+        quantidade = quantidadeCenarios3;
+        zona = ZONA_PORTAO_MAPA2;
+    }
+
+    if (largura <= 0) return false;
+
+    let base = largura * quantidade;
     let centro = jogador.x + jogador.hitbox.offsetX + jogador.hitbox.largura / 2;
 
     return (
-        centro >= base + larguraCenario1 * ZONA_PORTAO.inicio &&
-        centro <= base + larguraCenario1 * ZONA_PORTAO.fim
+        centro >= base + largura * zona.inicio &&
+        centro <= base + largura * zona.fim
     );
 }
 
 
 function desenharAvisoPortao() {
-    let texto = "[E] Sair da Escola";
+    let texto = mapaAtual === 1 ? "[E] Sair da Escola" : "[E] Avançar";
     let cx = jogador.x + jogador.largura / 2;
     let cy = obterChao() - jogador.altura - 14 + sin(millis() / 250) * 3;
 
@@ -210,8 +224,13 @@ function desenharAvisoPortao() {
 
 function criarColetaveis() {
     if (coletaveisCriados || larguraMapa === 0) return;
+    if (mapaAtual === 3) return;
 
-    for (let i = 0; i < quantidadeCenarios1; i++) {
+    let quantidade = mapaAtual === 2 ? quantidadeCenarios3 : quantidadeCenarios1;
+    let largura = larguraPainelAtual();
+    let ajusteChao = mapaAtual === 2 ? (CHAO_MAPA2 - 0.87) : 0;
+
+    for (let i = 0; i < quantidade; i++) {
 
         let xPrimeira = i + 0.90;
         let xSegunda = i + 0.30;
@@ -220,12 +239,12 @@ function criarColetaveis() {
             xSegunda = max(
                 xSegunda,
                 (jogador.x + jogador.hitbox.offsetX +
-                jogador.hitbox.largura + height * 0.14) / larguraCenario1
+                jogador.hitbox.largura + height * 0.14) / largura
             );
         }
 
-        coletaveis.push(new Coletavel(xPrimeira, 0.5 - 0.156));
-        coletaveis.push(new Coletavel(xSegunda, 0.87 - 0.344));
+        coletaveis.push(new Coletavel(xPrimeira, 0.5 - 0.156 + ajusteChao));  
+        coletaveis.push(new Coletavel(xSegunda, 0.87 - 0.344 + ajusteChao)); 
     }
 
     coletaveisCriados = true;
@@ -259,7 +278,11 @@ function verificarLixeira() {
 
             if (dentro) {
                 bolas.splice(i, 1);
-                droparMoeda(painel);
+
+                if (!lixeiraDropou) {
+                    lixeiraDropou = true;
+                    droparMoeda(painel);
+                }
                 break;
             }
         }
@@ -273,9 +296,6 @@ function droparMoeda(painel) {
 
     coletaveis.push(new Coletavel(xCentro - tamanhoRel / 2, LIXEIRA.y1 - 0.16));
 }
-
-
-
 
 
 function posicaoLivreInimigo(inicio, espaco, amplitude) {
@@ -300,6 +320,7 @@ function posicaoLivreInimigo(inicio, espaco, amplitude) {
 
 
 function criarInimigos() {
+    if (mapaAtual === 3) return;
     if (inimigosDoMapa === mapaAtual || larguraMapa <= 0) return;
 
     let limites;
@@ -362,7 +383,6 @@ function separarInimigos() {
 
 function hitboxJogador() {
     let chao = obterChao();
-
 
     return {
         x: jogador.x + jogador.hitbox.offsetX,
@@ -439,6 +459,11 @@ function reiniciar() {
     morto = false;
     ultimoDano = millis();
 
+    if (mapaAtual !== 1) {
+        jogador.arremesso.reiniciar();
+        trocarMapa(1);
+        return;
+    }
 
     jogador.x = 100;
     jogador.direcao = "direita";
@@ -446,12 +471,10 @@ function reiniciar() {
     jogador.quadro = 0;
     jogador.arremesso.reiniciar();
 
-
     jogador.pulo.deslocamentoY = 0;
     jogador.pulo.velocidadeY = 0;
     jogador.pulo.pulando = false;
     jogador.pulo.quadro = 0;
-
 
     inimigos = [];
     inimigosDoMapa = 0;
@@ -461,25 +484,20 @@ function reiniciar() {
 function desenharTelaMorte() {
     push();
 
-
     noStroke();
     fill(0, 0, 0, 190);
     rect(0, 0, width, height);
 
-
     textAlign(CENTER, CENTER);
     textStyle(BOLD);
-
 
     fill(220, 30, 30);
     textSize(72);
     text("VOCÊ MORREU", width / 2, height / 2 - 30);
 
-
     fill(255);
     textSize(28);
     text("Pressione R para reviver", width / 2, height / 2 + 40);
-
 
     pop();
 }
@@ -488,28 +506,28 @@ function desenharTelaMorte() {
 function draw() {
     background(0);
 
-
     atualizarTransicao();
-
 
     if (mapaAtual === 1) {
         prepararMapa1();
 
+        if (imagemMoeda && imagemMoeda.width > 0) {
+            criarColetaveis();
+        }
+    } else if (mapaAtual === 2) {
+        prepararMapa2();
 
         if (imagemMoeda && imagemMoeda.width > 0) {
             criarColetaveis();
         }
     } else {
-        prepararMapa2();
+        prepararMapa3();
     }
-
 
     criarInimigos();
 
-
     if (larguraMapa > 0) {
         cameraX = jogador.x - width / 2 + jogador.largura / 2;
-
 
         cameraX = constrain(
             cameraX,
@@ -518,28 +536,24 @@ function draw() {
         );
     }
 
-
     if (mapaAtual === 1) {
         desenharMapa1(cameraX);
-    } else {
+    } else if (mapaAtual === 2) {
         desenharMapa2(cameraX);
+    } else {
+        desenharMapa3(cameraX);
     }
-
 
     push();
     translate(-cameraX, 0);
 
-
     let invencivel = !morto && millis() - ultimoDano < tempoInvencibilidade;
-
 
     if (invencivel && floor(millis() / 100) % 2 === 0) {
         tint(255, 255, 255, 110);
     }
 
-
     let congelado = morto || transicao.ativa;
-
 
     if (congelado) {
         jogador.desenhar();
@@ -547,9 +561,7 @@ function draw() {
         jogador.atualizar();
     }
 
-
     noTint();
-
 
     if (!congelado) {
         for (let inimigo of inimigos) {
@@ -558,53 +570,40 @@ function draw() {
 
         separarInimigos();
 
-
         jogador.arremesso.atualizar();
         verificarLixeira();
-
 
         verificarProjeteis();
         verificarContato();
     }
-
 
     for (let inimigo of inimigos) {
         inimigo.desenhar();
         inimigo.desenharVida();
     }
 
-
     jogador.arremesso.desenhar();
-    
 
-
-    if (mapaAtual === 1 && !congelado && jogadorNoPortao()) {
+    if (!congelado && jogadorNoPortao()) {
         desenharAvisoPortao();
     }
 
-
     for (let i = coletaveis.length - 1; i >= 0; i--) {
         let moeda = coletaveis[i];
-
 
         if (!morto && moeda.verificarColeta()) {
             dinheiro += 1;
         }
 
-
         moeda.desenhar();
     }
 
-
     pop();
-
 
     hud.desenhar(dinheiro);
     hud.desenharVida(vida, vidaMaxima);
 
-
     desenharTransicao();
-
 
     if (morto) {
         desenharTelaMorte();
@@ -617,8 +616,10 @@ function windowResized() {
 
     if (mapaAtual === 1) {
         prepararMapa1();
-    } else {
+    } else if (mapaAtual === 2) {
         prepararMapa2();
+    } else {
+        prepararMapa3();
     }
 }
 
@@ -631,16 +632,14 @@ function keyPressed() {
 
     if (morto || transicao.ativa) return;
 
-
     if (key === "e" || key === "E") {
         if (!eSegurado && jogadorNoPortao()) {
-            trocarMapa(2);
+            trocarMapa(mapaAtual === 1 ? 2 : 3);
         }
 
         eSegurado = true;
         return;
     }
-
 
     if ((key === "q" || key === "Q") && jogador) {
         jogador.iniciarArremesso();

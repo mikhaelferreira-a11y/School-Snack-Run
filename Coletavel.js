@@ -7,7 +7,7 @@ class Coletavel {
     }
 
     get tamanho() { return height * 0.14; }
-    get x() { return this.xRel * larguraCenario1; }
+    get x() { return this.xRel * larguraPainelAtual(); }
     get y() { return this.yRel * height; }
 
     obterHitbox() {
