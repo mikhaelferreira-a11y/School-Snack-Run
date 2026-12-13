@@ -24,8 +24,8 @@ let hud;
 
 
 let inimigoSprite;
-let inimigo = null;
-let inimigoCriado = false;
+let inimigos = [];
+let inimigosDoMapa = 0;
 let inimigoAndandoDireita;
 let inimigoAndandoEsquerda;
 
@@ -88,6 +88,24 @@ function resolverColisoesMapa(j, xAnterior) {
 }
 
 
+function resolverColisoesInimigo(e, xAnterior) {
+    if (mapaAtual === 2) return resolverColisoesInimigoMapa2(e, xAnterior);
+    return e.x;
+}
+
+
+function larguraPainelAtual() {
+    if (mapaAtual === 2) return larguraCenario3;
+    return larguraCenario1;
+}
+
+
+function areaLivre(x1, x2) {
+    if (mapaAtual === 2) return areaLivreMapa2(x1, x2);
+    return true;
+}
+
+
 function trocarMapa(destino) {
     if (transicao.ativa) return;
 
@@ -96,16 +114,13 @@ function trocarMapa(destino) {
 
 
 function carregarEstadoMapa(destino) {
-    jogador.arremesso.bolinhas = [];
-    jogador.arremessando = false;
-    jogador.bolaLancada = false;
-    jogador.quadroArremesso = 0;
+    jogador.arremesso.reiniciar();
     jogador.pulo.deslocamentoY = 0;
     jogador.pulo.velocidadeY = 0;
     jogador.pulo.pulando = false;
 
     coletaveis = [];
-    inimigo = null;
+    inimigos = [];
     cameraX = 0;
 
     mapaAtual = destino;
@@ -263,17 +278,85 @@ function droparMoeda(painel) {
 
 
 
-function criarInimigo() {
-    if (inimigoCriado || larguraCenario1 <= 0) return;
+function posicaoLivreInimigo(inicio, espaco, amplitude) {
+    let folga = max(0, espaco - LARGURA_INIMIGO - amplitude);
+    let candidatos = [folga / 2];
+
+    for (let d = 0; d <= folga; d += 20) {
+        candidatos.push(d);
+    }
+
+    for (let d of candidatos) {
+        let x = inicio + d;
+        let esquerda = x + HITBOX_INIMIGO.offsetX;
+
+        if (areaLivre(esquerda, esquerda + HITBOX_INIMIGO.largura + amplitude)) {
+            return x;
+        }
+    }
+
+    return null;
+}
 
 
-    inimigo = new Inimigo(
-        larguraCenario1 * 3,
-        height * 0.87 - 300
-    );
+function criarInimigos() {
+    if (inimigosDoMapa === mapaAtual || larguraMapa <= 0) return;
+
+    let limites;
+    let quantidade;
+
+    if (mapaAtual === 2) {
+        limites = limitesInimigosMapa2();
+        quantidade = QUANTIDADE_INIMIGOS_MAPA2;
+    } else {
+        limites = limitesInimigosMapa1();
+        quantidade = QUANTIDADE_INIMIGOS_MAPA1;
+    }
+
+    let espaco = (limites.fim - limites.inicio) / quantidade;
+    let amplitudePadrao = constrain(espaco - LARGURA_INIMIGO - 20, 0, 200);
+
+    inimigos = [];
+
+    for (let i = 0; i < quantidade; i++) {
+        let inicioFaixa = limites.inicio + espaco * i;
+
+        for (let amplitude of [amplitudePadrao, 0]) {
+            let x = posicaoLivreInimigo(inicioFaixa, espaco, amplitude);
+
+            if (x !== null) {
+                inimigos.push(new Inimigo(x, 0, amplitude));
+                break;
+            }
+        }
+    }
+
+    inimigosDoMapa = mapaAtual;
+}
 
 
-    inimigoCriado = true;
+function separarInimigos() {
+    let minimo = HITBOX_INIMIGO.largura;
+    let limiteX = max(0, larguraMapa - LARGURA_INIMIGO);
+
+    for (let i = 0; i < inimigos.length; i++) {
+        for (let j = i + 1; j < inimigos.length; j++) {
+            let a = inimigos[i];
+            let b = inimigos[j];
+
+            if (!a.perseguindo && !b.perseguindo) continue;
+
+            let distancia = b.x - a.x;
+            let sobra = minimo - abs(distancia);
+
+            if (sobra <= 0) continue;
+
+            let direcao = distancia >= 0 ? 1 : -1;
+
+            a.x = constrain(a.x - direcao * sobra / 2, 0, limiteX);
+            b.x = constrain(b.x + direcao * sobra / 2, 0, limiteX);
+        }
+    }
 }
 
 
@@ -301,34 +384,29 @@ function colide(a, b) {
 
 
 function verificarProjeteis() {
-    if (!inimigo) return;
-
-
-    let caixa = inimigo.obterHitbox();
     let bolas = jogador.arremesso.bolinhas;
-
+    let raio = ARREMESSO.tamanho / 2;
 
     for (let i = bolas.length - 1; i >= 0; i--) {
         let bola = bolas[i];
-        let raio = bola.tamanho / 2;
-
 
         let areaBola = {
             x: bola.x - raio,
             y: bola.y - raio,
-            w: bola.tamanho,
-            h: bola.tamanho
+            w: ARREMESSO.tamanho,
+            h: ARREMESSO.tamanho
         };
 
+        for (let j = inimigos.length - 1; j >= 0; j--) {
+            if (colide(areaBola, inimigos[j].obterHitbox())) {
+                bolas.splice(i, 1);
+                inimigos[j].receberDano(danoProjetil);
 
-        if (colide(areaBola, caixa)) {
-            bolas.splice(i, 1);
-            inimigo.receberDano(danoProjetil);
+                if (inimigos[j].morreu()) {
+                    inimigos.splice(j, 1);
+                }
 
-
-            if (inimigo.morreu()) {
-                inimigo = null;
-                return;
+                break;
             }
         }
     }
@@ -336,17 +414,21 @@ function verificarProjeteis() {
 
 
 function verificarContato() {
-    if (!inimigo || morto) return;
+    if (morto) return;
     if (millis() - ultimoDano < tempoInvencibilidade) return;
 
+    let caixaJogador = hitboxJogador();
 
-    if (colide(hitboxJogador(), inimigo.obterHitbox())) {
-        vida = max(0, vida - danoContato);
-        ultimoDano = millis();
+    for (let inimigo of inimigos) {
+        if (colide(caixaJogador, inimigo.obterHitbox())) {
+            vida = max(0, vida - danoContato);
+            ultimoDano = millis();
 
+            if (vida <= 0) {
+                morto = true;
+            }
 
-        if (vida <= 0) {
-            morto = true;
+            return;
         }
     }
 }
@@ -362,10 +444,7 @@ function reiniciar() {
     jogador.direcao = "direita";
     jogador.andando = false;
     jogador.quadro = 0;
-    jogador.arremessando = false;
-    jogador.bolaLancada = false;
-    jogador.quadroArremesso = 0;
-    jogador.arremesso.bolinhas = [];
+    jogador.arremesso.reiniciar();
 
 
     jogador.pulo.deslocamentoY = 0;
@@ -374,8 +453,8 @@ function reiniciar() {
     jogador.pulo.quadro = 0;
 
 
-    inimigo = null;
-    if (mapaAtual === 1) inimigoCriado = false;
+    inimigos = [];
+    inimigosDoMapa = 0;
 }
 
 
@@ -415,7 +494,6 @@ function draw() {
 
     if (mapaAtual === 1) {
         prepararMapa1();
-        criarInimigo();
 
 
         if (imagemMoeda && imagemMoeda.width > 0) {
@@ -424,6 +502,9 @@ function draw() {
     } else {
         prepararMapa2();
     }
+
+
+    criarInimigos();
 
 
     if (larguraMapa > 0) {
@@ -471,9 +552,11 @@ function draw() {
 
 
     if (!congelado) {
-        if (inimigo) {
+        for (let inimigo of inimigos) {
             inimigo.atualizar(jogador);
         }
+
+        separarInimigos();
 
 
         jogador.arremesso.atualizar();
@@ -485,7 +568,7 @@ function draw() {
     }
 
 
-    if (inimigo) {
+    for (let inimigo of inimigos) {
         inimigo.desenhar();
         inimigo.desenharVida();
     }

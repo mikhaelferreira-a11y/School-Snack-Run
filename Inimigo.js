@@ -1,11 +1,20 @@
+const LARGURA_INIMIGO = 140;
+const ALTURA_INIMIGO = 300;
+const HITBOX_INIMIGO = Object.freeze({
+    largura: 90,
+    altura: 170,
+    offsetX: 25,
+    offsetY: 35
+});
+
 class Inimigo {
-    constructor(x, y) {
+    constructor(x, y, amplitude = 200) {
         this.x = x;
         this.y = y;
 
 
-        this.largura = 140;
-        this.altura = 300;
+        this.largura = LARGURA_INIMIGO;
+        this.altura = ALTURA_INIMIGO;
 
 
         this.vida = 100;
@@ -20,9 +29,9 @@ class Inimigo {
 
 
         this.xInicial = x;
-        this.amplitude = 200;
+        this.amplitude = amplitude;
 
-        this.escalaRef = larguraCenario1;
+        this.escalaRef = larguraPainelAtual();
 
 
         this.olhandoDireita = true;
@@ -37,12 +46,7 @@ class Inimigo {
         this.ultimoDano = -10000;
 
 
-        this.hitbox = {
-            largura: 90,
-            altura: 170,
-            offsetX: 25,
-            offsetY: 35
-        };
+        this.hitbox = HITBOX_INIMIGO;
     }
 
 
@@ -102,15 +106,18 @@ class Inimigo {
 
 
     atualizar(alvo) {
-        if (larguraCenario1 > 0 && this.escalaRef !== larguraCenario1) {
+        let painel = larguraPainelAtual();
+        let xAnterior = this.x;
+
+        if (painel > 0 && this.escalaRef !== painel) {
             if (this.escalaRef > 0) {
-                let razao = larguraCenario1 / this.escalaRef;
+                let razao = painel / this.escalaRef;
                 this.x *= razao;
                 this.xInicial *= razao;
                 this.amplitude *= razao;
             }
 
-            this.escalaRef = larguraCenario1;
+            this.escalaRef = larguraPainelAtual();
         }
 
         this.y = obterChao() - this.altura;
@@ -145,6 +152,8 @@ class Inimigo {
         if (larguraMapa > 0) {
             this.x = constrain(this.x, 0, max(0, larguraMapa - this.largura));
         }
+
+        this.x = resolverColisoesInimigo(this, xAnterior);
 
 
         this.animar();

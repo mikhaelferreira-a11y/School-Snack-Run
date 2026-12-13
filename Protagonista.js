@@ -16,12 +16,6 @@ class Protagonista {
         this.direcao = "direita";
         this.andando = false;
 
-        this.arremessando = false;
-        this.quadroArremesso = 0;
-        this.ultimoTempoArremesso = 0;
-        this.intervaloArremesso = 100;
-        this.bolaLancada = false;
-
         this.arremesso = new Arremesso();
 
         this.hitbox = {
@@ -34,13 +28,18 @@ class Protagonista {
         this.pulo = new Pular();
     }
 
-    iniciarArremesso() {
-        if (this.arremessando || this.pulo.pulando) return;
+    get arremessando() {
+        return this.arremesso.ativo;
+    }
 
-        this.arremessando = true;
-        this.quadroArremesso = 0;
-        this.ultimoTempoArremesso = millis();
-        this.bolaLancada = false;
+    get quadroArremesso() {
+        return this.arremesso.quadro;
+    }
+
+    iniciarArremesso() {
+        if (this.pulo.pulando) return;
+
+        this.arremesso.iniciar();
     }
 
     movimentar() {
@@ -89,50 +88,11 @@ class Protagonista {
     }
 
     atualizarArremesso() {
-        if (!this.arremessando) return;
+        let direcao = this.direcao === "direita" ? 1 : -1;
+        let x = direcao === 1 ? this.x + this.largura - 20 : this.x + 20;
+        let y = obterChao() - this.altura + 70;
 
-        if (millis() - this.ultimoTempoArremesso >= this.intervaloArremesso) {
-
-            if (this.quadroArremesso < 6) {
-                this.quadroArremesso++;
-
-                if (this.quadroArremesso === 6 && !this.bolaLancada) {
-
-                    let direcao;
-
-                    if (this.direcao === "direita") {
-                        direcao = 1;
-                    } else {
-                        direcao = -1;
-                    }
-
-                    let posicaoX;
-
-                    if (direcao === 1) {
-                        posicaoX = this.x + this.largura - 20;
-                    } else {
-                        posicaoX = this.x + 20;
-                    }
-
-                    let posicaoY = obterChao() - this.altura + 70;
-
-                    this.arremesso.lancar(
-                        posicaoX,
-                        posicaoY,
-                        direcao
-                    );
-
-                    this.bolaLancada = true;
-                }
-
-            } else {
-                this.arremessando = false;
-                this.quadroArremesso = 0;
-                this.bolaLancada = false;
-            }
-
-            this.ultimoTempoArremesso = millis();
-        }
+        this.arremesso.animar(x, y, direcao);
     }
 
     animar() {

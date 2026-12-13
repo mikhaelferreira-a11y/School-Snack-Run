@@ -1,37 +1,27 @@
-let imagemMapa2;
-let larguraPainelMapa2 = 0;
-let larguraMapa2 = 0;
+let cenario3;
 
-let quantidadePaineisMapa2 = 5;
+let larguraCenario3 = 0;
+
+let quantidadeCenarios3 = 10;
 
 const CHAO_MAPA2 = 0.90;
 
 const OBSTACULOS_MAPA2 = [];
 
-function carregarMapa2() {
-    imagemMapa2 = loadImage(
-        "assets/cenario3.png",
-        null,
-        function () {
-            console.error("Não foi possível carregar assets/cenario3.png");
-        }
-    );
-}
+const QUANTIDADE_INIMIGOS_MAPA2 = 5;
 
-function mapa2Pronto() {
-    return imagemMapa2 && imagemMapa2.width > 0;
+function carregarMapa2() {
+    cenario3 = loadImage("assets/cenario3.png");
 }
 
 function prepararMapa2() {
-    if (!mapa2Pronto()) return;
+    if (!cenario3 || cenario3.width === 0) return;
 
-    larguraPainelMapa2 = imagemMapa2.width * (height / imagemMapa2.height);
-    larguraMapa2 = larguraPainelMapa2 * quantidadePaineisMapa2;
-    larguraMapa = larguraMapa2;
-}
+    let escala = height / cenario3.height;
 
-function xMapa2(px) {
-    return px * larguraPainelMapa2 / imagemMapa2.width;
+    larguraCenario3 = cenario3.width * escala;
+
+    larguraMapa = larguraCenario3 * quantidadeCenarios3;
 }
 
 function iniciarMapa2() {
@@ -43,30 +33,46 @@ function iniciarMapa2() {
     jogador.quadro = 0;
 }
 
-function desenharMapa2(cameraX) {
-    if (larguraMapa2 === 0) {
-        push();
-        fill(255);
-        textAlign(CENTER, CENTER);
-        textSize(24);
-        text("Erro: assets/cenario3.png não carregou", width / 2, height / 2);
-        pop();
-        return;
+function xMapa2(px) {
+    return px * larguraCenario3 / cenario3.width;
+}
+
+function limitesInimigosMapa2() {
+    return {
+        inicio: 900,
+        fim: larguraMapa
+    };
+}
+
+function areaLivreMapa2(x1, x2) {
+    if (larguraCenario3 === 0) return true;
+
+    for (let obstaculo of OBSTACULOS_MAPA2) {
+        let o1 = xMapa2(obstaculo.x1);
+        let o2 = xMapa2(obstaculo.x2);
+
+        if (x2 > o1 && x1 < o2) return false;
     }
 
-    for (let i = 0; i < quantidadePaineisMapa2; i++) {
+    return true;
+}
+
+function desenharMapa2(cameraX) {
+    if (larguraMapa === 0) return;
+
+    for (let i = 0; i < quantidadeCenarios3; i++) {
         image(
-            imagemMapa2,
-            (larguraPainelMapa2 * i) - cameraX,
+            cenario3,
+            (larguraCenario3 * i) - cameraX,
             0,
-            larguraPainelMapa2,
+            larguraCenario3,
             height
         );
     }
 }
 
 function resolverColisoesMapa2(j, xAnterior) {
-    if (larguraMapa2 === 0) return j.x;
+    if (larguraMapa === 0) return j.x;
 
     let x = j.x;
     let alturaDoChao = -j.pulo.deslocamentoY;
@@ -76,6 +82,34 @@ function resolverColisoesMapa2(j, xAnterior) {
     for (let obstaculo of OBSTACULOS_MAPA2) {
         if (alturaDoChao >= obstaculo.altura * height) continue;
 
+        let o1 = xMapa2(obstaculo.x1);
+        let o2 = xMapa2(obstaculo.x2);
+
+        let esquerda = x + offset;
+        let direita = esquerda + larguraHitbox;
+
+        if (direita > o1 && esquerda < o2) {
+            let vinhaDaEsquerda = xAnterior + offset + larguraHitbox / 2 < (o1 + o2) / 2;
+
+            if (vinhaDaEsquerda) {
+                x = o1 - offset - larguraHitbox;
+            } else {
+                x = o2 - offset;
+            }
+        }
+    }
+
+    return x;
+}
+
+function resolverColisoesInimigoMapa2(e, xAnterior) {
+    if (larguraMapa === 0) return e.x;
+
+    let x = e.x;
+    let offset = e.hitbox.offsetX;
+    let larguraHitbox = e.hitbox.largura;
+
+    for (let obstaculo of OBSTACULOS_MAPA2) {
         let o1 = xMapa2(obstaculo.x1);
         let o2 = xMapa2(obstaculo.x2);
 
