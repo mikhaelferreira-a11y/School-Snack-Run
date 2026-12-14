@@ -13,8 +13,8 @@ let dinheiro = 0;
 let coletaveisCriados = false;
 let lixeiraDropou = false;
 
-let vida = 1000;
-let vidaMaxima = 1000;
+let vida = 100;
+let vidaMaxima = 100;
 
 let hud;
 let powerUps;
@@ -56,7 +56,7 @@ function setup() {
     createCanvas(windowWidth, windowHeight);
 
     dinheiro = 0;
-    vida = 1000;
+    vida = 100;
 
     andandoDireita = loadImage("assets/andandoDireita.png");
     andandoEsquerda = loadImage("assets/andandoEsquerda.png");
