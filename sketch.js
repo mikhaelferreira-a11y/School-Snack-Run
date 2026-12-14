@@ -18,6 +18,7 @@ let vidaMaxima = 1000;
 
 let hud;
 let powerUps;
+let sistemaSFXBGM = null;
 
 let estadoJogo = "menu";
 let tela;
@@ -81,6 +82,12 @@ function setup() {
 
     powerUps = new PowerUps();
     powerUps.carregarImagens();
+
+    try {
+        sistemaSFXBGM = new SistemaSFXBGM();
+    } catch (erro) {
+        sistemaSFXBGM = null;
+    }
 }
 
 function obterChao() {
@@ -530,6 +537,8 @@ function desenharTelaMorte() {
 }
 
 function draw() {
+    if (sistemaSFXBGM) sistemaSFXBGM.atualizar();
+
     if (estadoJogo === "menu") {
         tela.desenhar();
         return;
@@ -637,6 +646,7 @@ function draw() {
 
         if (!morto && moeda.verificarColeta()) {
             dinheiro += 1 * powerUps.multiplicadorMoedas();
+            if (sistemaSFXBGM) sistemaSFXBGM.tocarMoeda();
         }
 
         moeda.desenhar();
