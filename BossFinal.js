@@ -1,8 +1,9 @@
 const BOSS_CONFIG = Object.freeze({
     vida: 300,
     dano: 25,
-    largura: 140,
-    altura: 200,
+    largura: 159,
+    altura: 227,
+    ajustePeY: 0,
     velocidadePatrulha: 2,
     velocidadePerseguicao: 3,
     raioDeteccao: 600,
@@ -10,10 +11,10 @@ const BOSS_CONFIG = Object.freeze({
     posicaoRel: 0.5,
     totalQuadros: 8,
     hitbox: Object.freeze({
-        largura: 85,
-        altura: 150,
-        offsetX: 27,
-        offsetY: 25
+        largura: 96,
+        altura: 170,
+        offsetX: 31,
+        offsetY: 28
     })
 });
 
@@ -35,6 +36,13 @@ class BossFinal extends Inimigo {
 
         this.totalQuadros = BOSS_CONFIG.totalQuadros;
         this.hitbox = BOSS_CONFIG.hitbox;
+
+        this.alinharAoChao();
+    }
+
+    alinharAoChao() {
+        let peJogador = obterChao() - jogador.altura + jogador.hitbox.offsetY + jogador.hitbox.altura;
+        this.y = peJogador - this.hitbox.offsetY - this.hitbox.altura + BOSS_CONFIG.ajustePeY;
     }
 
     obterSprite() {

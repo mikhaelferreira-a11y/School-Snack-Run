@@ -6,7 +6,7 @@ class Protagonista {
         this.altura = 300;
 
         this.velocidade = 4;
-        this.velocidadeCorrida = 8;
+        this.velocidadeCorrida = 30;
 
         this.quadro = 0;
         this.totalQuadros = 8;
@@ -62,6 +62,8 @@ class Protagonista {
         } else {
             velocidadeAtual = this.velocidade;
         }
+
+        velocidadeAtual *= powerUps.multiplicadorVelocidade();
 
         this.andando = false;
 

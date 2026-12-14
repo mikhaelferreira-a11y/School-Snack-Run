@@ -48,6 +48,13 @@ class Inimigo {
 
 
         this.hitbox = HITBOX_INIMIGO;
+
+        this.alinharAoChao();
+    }
+
+
+    alinharAoChao() {
+        this.y = obterChao() - this.altura;
     }
 
 
@@ -129,7 +136,7 @@ class Inimigo {
             this.escalaRef = larguraPainelAtual();
         }
 
-        this.y = obterChao() - this.altura;
+        this.alinharAoChao();
 
 
         let centroAlvo = alvo.x + alvo.largura / 2;

@@ -216,3 +216,69 @@ class TelaInicial {
         pop();
     }
 }
+
+
+const SALGADO_PRECO = 2;
+const PONTOS_POR_SALGADO = 150;
+const arredondarSalgados = Math.floor;
+
+let imagemSalgado;
+let resultadoFinal = null;
+
+function iniciarVitoria() {
+    let salgados = arredondarSalgados(dinheiro / SALGADO_PRECO);
+    resultadoFinal = { dinheiro, salgados, pontos: salgados * PONTOS_POR_SALGADO };
+    jogador.arremesso.reiniciar();
+    morto = false;
+    estadoJogo = "vitoria";
+}
+
+function resetarJogo() {
+    dinheiro = 0;
+    vida = vidaMaxima;
+    morto = false;
+    ultimoDano = -10000;
+    lixeiraDropou = false;
+    transicao = { ativa: false, alpha: 0, destino: 1, fase: "escurecendo" };
+    carregarEstadoMapa(1);
+}
+
+function teclaVitoria() {
+    if (key === "r" || key === "R" || keyCode === ENTER) {
+        resetarJogo();
+        iniciarJogo();
+    } else if (key === "m" || key === "M") {
+        resetarJogo();
+        tela.selecionado = 0;
+        estadoJogo = "menu";
+    }
+}
+
+function linhaVitoria(img, y, texto) {
+    if (img && img.width > 0) image(img, width / 2 - 260, y - 30, 60 * img.width / img.height, 60);
+    text(texto, width / 2 - 140, y);
+}
+
+function desenharTelaVitoria() {
+    tela.desenharFundo();
+    push();
+    noStroke();
+    fill(0, 0, 0, 170);
+    rect(0, 0, width, height);
+    textStyle(BOLD);
+    textAlign(CENTER, CENTER);
+    textSize(70);
+    fill(244, 197, 66);
+    text("VITÓRIA!", width / 2, height * 0.18);
+    textAlign(LEFT, CENTER);
+    textSize(30);
+    fill(255);
+    linhaVitoria(imagemMoeda, height * 0.38, "Dinheiro: R$ " + resultadoFinal.dinheiro + ",00");
+    linhaVitoria(imagemSalgado, height * 0.50, "Salgados: " + resultadoFinal.salgados);
+    text("★", width / 2 - 245, height * 0.62);
+    text("Pontos: " + resultadoFinal.pontos, width / 2 - 140, height * 0.62);
+    textAlign(CENTER, CENTER);
+    textSize(22);
+    text("[R] Jogar de novo     [M] Menu inicial", width / 2, height * 0.82);
+    pop();
+}

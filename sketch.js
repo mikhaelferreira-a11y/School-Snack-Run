@@ -13,10 +13,11 @@ let dinheiro = 0;
 let coletaveisCriados = false;
 let lixeiraDropou = false;
 
-let vida = 100;
-let vidaMaxima = 100;
+let vida = 1000;
+let vidaMaxima = 1000;
 
 let hud;
+let powerUps;
 
 let estadoJogo = "menu";
 let tela;
@@ -26,6 +27,7 @@ let bossSprite;
 let bossAndandoDireita;
 let bossAndandoEsquerda;
 let bossCriado = false;
+let bossDerrotado = false;
 
 let inimigoSprite;
 let inimigos = [];
@@ -49,12 +51,11 @@ const danoContato = 10;
 const tempoInvencibilidade = 1200;
 const danoProjetil = 25;
 
-
 function setup() {
     createCanvas(windowWidth, windowHeight);
 
     dinheiro = 0;
-    vida = 100;
+    vida = 1000;
 
     andandoDireita = loadImage("assets/andandoDireita.png");
     andandoEsquerda = loadImage("assets/andandoEsquerda.png");
@@ -68,6 +69,7 @@ function setup() {
     bossAndandoDireita = loadImage("assets/bossDireita.png");
     bossAndandoEsquerda = loadImage("assets/bossEsquerda.png");
     imagemTelaInicial = loadImage("assets/telaInicial.png");
+    imagemSalgado = loadImage("assets/Salgado.png");
 
     carregarMapa1();
     carregarMapa2();
@@ -76,8 +78,10 @@ function setup() {
     jogador = new Protagonista();
     hud = new HUD();
     tela = new TelaInicial();
-}
 
+    powerUps = new PowerUps();
+    powerUps.carregarImagens();
+}
 
 function obterChao() {
     if (mapaAtual === 2) return height * CHAO_MAPA2;
@@ -85,18 +89,15 @@ function obterChao() {
     return height * 0.87;
 }
 
-
 function resolverColisoesMapa(j, xAnterior) {
     if (mapaAtual === 2) return resolverColisoesMapa2(j, xAnterior);
     return j.x;
 }
 
-
 function resolverColisoesInimigo(e, xAnterior) {
     if (mapaAtual === 2) return resolverColisoesInimigoMapa2(e, xAnterior);
     return e.x;
 }
-
 
 function larguraPainelAtual() {
     if (mapaAtual === 2) return larguraCenario3;
@@ -104,19 +105,16 @@ function larguraPainelAtual() {
     return larguraCenario1;
 }
 
-
 function areaLivre(x1, x2) {
     if (mapaAtual === 2) return areaLivreMapa2(x1, x2);
     return true;
 }
-
 
 function trocarMapa(destino) {
     if (transicao.ativa) return;
 
     transicao = { ativa: true, alpha: 0, destino: destino, fase: "escurecendo" };
 }
-
 
 function carregarEstadoMapa(destino) {
     jogador.arremesso.reiniciar();
@@ -127,12 +125,14 @@ function carregarEstadoMapa(destino) {
     coletaveis = [];
     inimigos = [];
     cameraX = 0;
+    powerUps.resetarMapa();
 
     inimigosDoMapa = 0;
     mapaAtual = destino;
     larguraMapa = 0;
     coletaveisCriados = false;
     bossCriado = false;
+    bossDerrotado = false;
 
     if (destino === 1) {
         lixeiraDropou = false;
@@ -143,7 +143,6 @@ function carregarEstadoMapa(destino) {
         iniciarMapa3();
     }
 }
-
 
 function atualizarTransicao() {
     if (!transicao.ativa) return;
@@ -166,7 +165,6 @@ function atualizarTransicao() {
     }
 }
 
-
 function desenharTransicao() {
     if (!transicao.ativa) return;
 
@@ -176,7 +174,6 @@ function desenharTransicao() {
     rect(0, 0, width, height);
     pop();
 }
-
 
 function jogadorNoPortao() {
     if (mapaAtual !== 1 && mapaAtual !== 2) return false;
@@ -207,7 +204,6 @@ function jogadorNoPortao() {
     );
 }
 
-
 function desenharAvisoPortao() {
     let texto = mapaAtual === 1 ? "[E] Sair da Escola" : "[E] Avançar";
     let cx = jogador.x + jogador.largura / 2;
@@ -235,7 +231,6 @@ function desenharAvisoPortao() {
     text(texto, cx, cy);
     pop();
 }
-
 
 function criarColetaveis() {
     if (coletaveisCriados || larguraMapa === 0) return;
@@ -265,7 +260,6 @@ function criarColetaveis() {
     coletaveisCriados = true;
 }
 
-
 function areaLixeira(painel) {
     return {
         x: larguraCenario1 * (painel + LIXEIRA.x1),
@@ -274,7 +268,6 @@ function areaLixeira(painel) {
         h: height * (LIXEIRA.y2 - LIXEIRA.y1)
     };
 }
-
 
 function verificarLixeira() {
     if (mapaAtual !== 1 || larguraCenario1 <= 0) return;
@@ -304,14 +297,12 @@ function verificarLixeira() {
     }
 }
 
-
 function droparMoeda(painel) {
     let tamanhoRel = (height * 0.14) / larguraCenario1;
     let xCentro = painel + (LIXEIRA.x1 + LIXEIRA.x2) / 2;
 
     coletaveis.push(new Coletavel(xCentro - tamanhoRel / 2, LIXEIRA.y1 - 0.16));
 }
-
 
 function posicaoLivreInimigo(inicio, espaco, amplitude) {
     let folga = max(0, espaco - LARGURA_INIMIGO - amplitude);
@@ -332,7 +323,6 @@ function posicaoLivreInimigo(inicio, espaco, amplitude) {
 
     return null;
 }
-
 
 function criarInimigos() {
     if (mapaAtual === 3) return;
@@ -367,9 +357,10 @@ function criarInimigos() {
         }
     }
 
+    if (inimigos.length > 0) inimigos[inimigos.length - 1].ultimoDoMapa = true;
+
     inimigosDoMapa = mapaAtual;
 }
-
 
 function criarBoss() {
     if (mapaAtual !== 3 || bossCriado || larguraMapa <= 0) return;
@@ -382,19 +373,17 @@ function criarBoss() {
     bossCriado = true;
 }
 
-
 function iniciarJogo() {
     estadoJogo = "jogando";
+    powerUps.resetarTudo();
     ultimoDano = -10000;
     cursor(ARROW);
 }
-
 
 function sairJogo() {
     estadoJogo = "saiu";
     window.close();
 }
-
 
 function separarInimigos() {
     let minimo = HITBOX_INIMIGO.largura;
@@ -420,7 +409,6 @@ function separarInimigos() {
     }
 }
 
-
 function hitboxJogador() {
     let chao = obterChao();
 
@@ -432,7 +420,6 @@ function hitboxJogador() {
     };
 }
 
-
 function colide(a, b) {
     return (
         a.x < b.x + b.w &&
@@ -441,7 +428,6 @@ function colide(a, b) {
         a.y + a.h > b.y
     );
 }
-
 
 function verificarProjeteis() {
     let bolas = jogador.arremesso.bolinhas;
@@ -463,7 +449,10 @@ function verificarProjeteis() {
                 inimigos[j].receberDano(danoProjetil);
 
                 if (inimigos[j].morreu()) {
+                    let derrotado = inimigos[j];
+                    if (derrotado instanceof BossFinal) bossDerrotado = true;
                     inimigos.splice(j, 1);
+                    powerUps.aoDerrotarInimigo(derrotado, inimigos.length);
                 }
 
                 break;
@@ -471,7 +460,6 @@ function verificarProjeteis() {
         }
     }
 }
-
 
 function verificarContato() {
     if (morto) return;
@@ -493,11 +481,11 @@ function verificarContato() {
     }
 }
 
-
 function reiniciar() {
     vida = vidaMaxima;
     morto = false;
     ultimoDano = millis();
+    powerUps.aoReiniciar();
 
     if (mapaAtual !== 1) {
         jogador.arremesso.reiniciar();
@@ -520,7 +508,6 @@ function reiniciar() {
     inimigosDoMapa = 0;
 }
 
-
 function desenharTelaMorte() {
     push();
 
@@ -542,7 +529,6 @@ function desenharTelaMorte() {
     pop();
 }
 
-
 function draw() {
     if (estadoJogo === "menu") {
         tela.desenhar();
@@ -551,6 +537,11 @@ function draw() {
 
     if (estadoJogo === "saiu") {
         tela.desenharSaida();
+        return;
+    }
+
+    if (estadoJogo === "vitoria") {
+        desenharTelaVitoria();
         return;
     }
 
@@ -626,6 +617,8 @@ function draw() {
 
         verificarProjeteis();
         verificarContato();
+
+        powerUps.atualizar();
     }
 
     for (let inimigo of inimigos) {
@@ -643,24 +636,30 @@ function draw() {
         let moeda = coletaveis[i];
 
         if (!morto && moeda.verificarColeta()) {
-            dinheiro += 1;
+            dinheiro += 1 * powerUps.multiplicadorMoedas();
         }
 
         moeda.desenhar();
     }
 
+    powerUps.desenharMundo();
+
     pop();
 
     hud.desenhar(dinheiro);
     hud.desenharVida(vida, vidaMaxima);
+    powerUps.desenharHUD();
 
     desenharTransicao();
 
     if (morto) {
         desenharTelaMorte();
     }
-}
 
+    if (bossDerrotado) {
+        iniciarVitoria();
+    }
+}
 
 function windowResized() {
     resizeCanvas(windowWidth, windowHeight);
@@ -674,20 +673,22 @@ function windowResized() {
     }
 }
 
-
 function mousePressed() {
     if (estadoJogo === "menu") tela.clicar();
 }
-
 
 function mouseMoved() {
     if (estadoJogo === "menu") tela.mover();
 }
 
-
 function keyPressed() {
     if (estadoJogo === "menu") {
         tela.tecla(keyCode);
+        return;
+    }
+
+    if (estadoJogo === "vitoria") {
+        teclaVitoria();
         return;
     }
 
@@ -699,6 +700,11 @@ function keyPressed() {
     }
 
     if (morto || transicao.ativa) return;
+
+    if (key === "g" || key === "G") {
+        powerUps.usarBandAid();
+        return;
+    }
 
     if (key === "e" || key === "E") {
         if (!eSegurado && jogadorNoPortao()) {
@@ -713,7 +719,6 @@ function keyPressed() {
         jogador.iniciarArremesso();
     }
 }
-
 
 function keyReleased() {
     if (key === "e" || key === "E") {
